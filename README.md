@@ -32,7 +32,7 @@ Controls: Tab or 1–3 switches views, j/k or arrow keys selects a row, Space pa
 
 ## Build and verify
 
-Use Go 1.24.5 or newer. Point `GOCACHE`, `GOMODCACHE`, `GOPATH`, `GOTMPDIR`, `TEMP` and `TMP` at a build drive with sufficient space. The repair was tested with portable Go 1.27.3 and caches on `D:\verne-build\audit-zeus-tui`.
+Use Go 1.25.0 or newer. Point `GOCACHE`, `GOMODCACHE`, `GOPATH`, `GOTMPDIR`, `TEMP` and `TMP` at a build drive with sufficient space. The repair was tested with portable Go 1.27.3 and caches on `D:\verne-build\audit-zeus-tui`.
 
 ```text
 go test ./...
