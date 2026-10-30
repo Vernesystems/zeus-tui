@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ArefinAlter/zeus-tui/internal/client"
+	"github.com/vernesystems/zeus-tui/internal/client"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -21,19 +21,19 @@ func RenderAgentBar(active bool, promptText string, width int) string {
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorBorder).
 			Width(boxWidth).
-			Render("  💬 Agent Prompt (Press Ctrl+K or / to type natural language command...)")
+			Render("  Add download (Ctrl+K or /) · paste a URL, review, then submit")
 	}
 
-	promptDisplay := promptText
+	promptDisplay := client.DisplayText(promptText)
 	if promptDisplay == "" {
-		promptDisplay = lipgloss.NewStyle().Foreground(ColorDim).Render("e.g. 'download https://... to D:\\Models' or 'stage upload of benchmarks to S3'")
+		promptDisplay = lipgloss.NewStyle().Foreground(ColorDim).Render("https://example.org/document.pdf")
 	} else {
 		promptDisplay = lipgloss.NewStyle().Bold(true).Foreground(ColorText).Render(promptDisplay) + " █"
 	}
 
 	content := fmt.Sprintf("  🤖 %s %s\n  %s",
-		lipgloss.NewStyle().Bold(true).Foreground(ColorSecondary).Render("Zeus Natural Language Agent"),
-		lipgloss.NewStyle().Foreground(ColorMuted).Render("(ACP Subprocess Dispatcher)"),
+		lipgloss.NewStyle().Bold(true).Foreground(ColorSecondary).Render("Add download"),
+		lipgloss.NewStyle().Foreground(ColorMuted).Render("(review before submission)"),
 		promptDisplay,
 	)
 
@@ -57,7 +57,7 @@ func RenderPendingAction(action *client.AgentAction, width int) string {
 	}
 
 	var sb strings.Builder
-	sb.WriteString(lipgloss.NewStyle().Bold(true).Foreground(ColorWarning).Render("⚡ Proposed Agent Action (Requires Human Review)") + "\n\n")
+	sb.WriteString(lipgloss.NewStyle().Bold(true).Foreground(ColorWarning).Render("⚡ Review download") + "\n\n")
 	sb.WriteString(fmt.Sprintf("  Action:      %s\n", strings.ToUpper(action.ActionType)))
 	sb.WriteString(fmt.Sprintf("  Summary:     %s\n", action.Summary))
 	if action.Source != "" {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ArefinAlter/zeus-tui/internal/client"
+	"github.com/vernesystems/zeus-tui/internal/client"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -12,7 +12,7 @@ import (
 func RenderDownloads(jobs []client.DownloadJob, selectedIndex int, width int) string {
 	if len(jobs) == 0 {
 		return CardStyle.Width(width - 4).Render(
-			lipgloss.NewStyle().Foreground(ColorMuted).Render("No active downloads. Press Ctrl+K to ask agent to download a URL."),
+			lipgloss.NewStyle().Foreground(ColorMuted).Render("No active downloads. Press Ctrl+K to review and add a URL."),
 		)
 	}
 
@@ -32,20 +32,28 @@ func RenderDownloads(jobs []client.DownloadJob, selectedIndex int, width int) st
 		case client.StatusPaused:
 			badge = BadgeWarning.Render("PAUSED")
 		case client.StatusCompleted:
-			badge = BadgeSuccess.Render("VERIFIED")
+			badge = BadgeSuccess.Render("COMPLETED")
 		default:
 			badge = BadgeMuted.Render(string(job.Status))
 		}
 
+		totalText := "unknown"
+		if job.TotalBytes > 0 {
+			totalText = FormatBytes(job.TotalBytes)
+		}
+		etaText := "unknown"
+		if job.ETASeconds > 0 {
+			etaText = fmt.Sprintf("%ds", job.ETASeconds)
+		}
 		header := fmt.Sprintf("%s  %s  %s",
 			badge,
 			lipgloss.NewStyle().Bold(true).Foreground(ColorText).Render(job.Filename),
-			lipgloss.NewStyle().Foreground(ColorMuted).Render(fmt.Sprintf("[%s / %s]", FormatBytes(job.CompletedBytes), FormatBytes(job.TotalBytes))),
+			lipgloss.NewStyle().Foreground(ColorMuted).Render(fmt.Sprintf("[%s / %s]", FormatBytes(job.CompletedBytes), totalText)),
 		)
 
-		stats := fmt.Sprintf("Speed: %s  •  ETA: %ds  •  Hash: %s (%s)",
+		stats := fmt.Sprintf("Speed: %s  •  ETA: %s  •  Hash: %s (%s)",
 			lipgloss.NewStyle().Foreground(ColorSuccess).Render(FormatSpeed(job.SpeedBps)),
-			job.ETASeconds,
+			etaText,
 			job.HashAlgorithm,
 			job.Destination,
 		)
@@ -57,7 +65,7 @@ func RenderDownloads(jobs []client.DownloadJob, selectedIndex int, width int) st
 
 		segmentsCount := len(job.Segments)
 		if segmentsCount == 0 {
-			segmentsCount = 4
+			segmentsCount = 1
 		}
 		progressBar := RenderMultiSegmentProgress(barWidth, progress, segmentsCount)
 

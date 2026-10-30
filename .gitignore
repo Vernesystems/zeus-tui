@@ -7,3 +7,20 @@ bin/
 dist/
 target/
 .DS_Store
+
+
+# Local credentials, generated state and build caches
+.env*
+!.env.example
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pem
+*.key
+id_ed25519*
+credentials*.json
+node_modules/
+.gocache/
+.gomodcache/

@@ -80,13 +80,13 @@ type AgentAction struct {
 
 // DaemonStatus represents the health and high-level statistics of zeusd.
 type DaemonStatus struct {
-	Connected      bool   `json:"connected"`
-	Version        string `json:"version"`
-	DaemonURL      string `json:"daemon_url"`
-	UptimeSeconds  int64  `json:"uptime_seconds"`
-	ActiveDown     int    `json:"active_downloads"`
-	ActiveUp       int    `json:"active_uploads"`
-	TotalSpeedBps  int64  `json:"total_speed_bps"`
-	StorageFreeGB  float64`json:"storage_free_gb"`
-	StorageTotalGB float64`json:"storage_total_gb"`
+	Connected      bool    `json:"connected"`
+	Version        string  `json:"version"`
+	DaemonURL      string  `json:"daemon_url"`
+	UptimeSeconds  int64   `json:"uptime_seconds"`
+	ActiveDown     int     `json:"active_downloads"`
+	ActiveUp       int     `json:"active_uploads"`
+	TotalSpeedBps  int64   `json:"total_speed_bps"`
+	StorageFreeGB  float64 `json:"storage_free_gb"`
+	StorageTotalGB float64 `json:"storage_total_gb"`
 }

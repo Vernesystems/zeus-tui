@@ -3,35 +3,34 @@ package client
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 )
 
 // Client talks to the local Zeus daemon (zeusd).
 type Client struct {
-	baseURL    string
-	httpClient *http.Client
-	isMock     bool
-	mu         sync.Mutex
-	mockDown   []DownloadJob
-	mockUp     []UploadPlan
-	mockFiles  []FileItem
-	mockAction *AgentAction
+	baseURL     string
+	runCLI      func(context.Context, ...string) ([]byte, error)
+	pendingURL  string
+	dispatching bool
+	isMock      bool
+	mu          sync.Mutex
+	mockDown    []DownloadJob
+	mockUp      []UploadPlan
+	mockFiles   []FileItem
+	mockAction  *AgentAction
 }
 
 // New creates a new client targeting daemonURL.
 func New(daemonURL string, isMock bool) *Client {
 	c := &Client{
 		baseURL: daemonURL,
-		httpClient: &http.Client{
-			Timeout: 2 * time.Second,
-		},
-		isMock: isMock,
+		isMock:  isMock,
 	}
-	c.initMockData()
+	if isMock {
+		c.initMockData()
+	}
 	return c
 }
 
@@ -135,26 +134,7 @@ func (c *Client) GetStatus(ctx context.Context) (*DaemonStatus, error) {
 		return c.mockStatus(), nil
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/status", nil)
-	if err != nil {
-		return c.mockStatus(), nil
-	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		// Fallback to simulated offline/standalone status
-		stat := c.mockStatus()
-		stat.Connected = false
-		return stat, nil
-	}
-	defer resp.Body.Close()
-
-	var st DaemonStatus
-	if err := json.NewDecoder(resp.Body).Decode(&st); err != nil {
-		return c.mockStatus(), nil
-	}
-	st.Connected = true
-	return &st, nil
+	return c.localStatus(ctx)
 }
 
 func (c *Client) mockStatus() *DaemonStatus {
@@ -172,7 +152,7 @@ func (c *Client) mockStatus() *DaemonStatus {
 
 	return &DaemonStatus{
 		Connected:      !c.isMock,
-		Version:        "0.1.0-alpha.1",
+		Version:        "0.1.0-alpha.2",
 		DaemonURL:      c.baseURL,
 		UptimeSeconds:  38420,
 		ActiveDown:     activeDown,
@@ -199,29 +179,17 @@ func (c *Client) ListDownloads(ctx context.Context) ([]DownloadJob, error) {
 				}
 			}
 		}
-		return c.mockDown, nil
+		return append([]DownloadJob(nil), c.mockDown...), nil
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/downloads", nil)
-	if err != nil {
-		return c.mockDown, nil
-	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return c.mockDown, nil
-	}
-	defer resp.Body.Close()
-
-	var jobs []DownloadJob
-	if err := json.NewDecoder(resp.Body).Decode(&jobs); err != nil {
-		return c.mockDown, nil
-	}
-	return jobs, nil
+	return c.localDownloads(ctx)
 }
 
 // TogglePauseDownload toggles pause/running status.
 func (c *Client) TogglePauseDownload(id string) error {
+	if !c.isMock {
+		return c.localToggle(id)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -242,20 +210,29 @@ func (c *Client) TogglePauseDownload(id string) error {
 
 // ListUploadPlans retrieves all staged and active upload plans.
 func (c *Client) ListUploadPlans(ctx context.Context) ([]UploadPlan, error) {
+	if !c.isMock {
+		return c.localUploads(ctx)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.mockUp, nil
+	return append([]UploadPlan(nil), c.mockUp...), nil
 }
 
 // ListFiles returns files in the managed workspace.
 func (c *Client) ListFiles(ctx context.Context) ([]FileItem, error) {
+	if !c.isMock {
+		return c.localFiles(ctx)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.mockFiles, nil
+	return append([]FileItem(nil), c.mockFiles...), nil
 }
 
 // SubmitAgentPrompt parses natural language intent into a structured operation proposal.
 func (c *Client) SubmitAgentPrompt(ctx context.Context, prompt string) (*AgentAction, error) {
+	if !c.isMock {
+		return c.stageDownload(prompt)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -284,11 +261,14 @@ func (c *Client) SubmitAgentPrompt(ctx context.Context, prompt string) (*AgentAc
 	}
 
 	c.mockAction = action
-	return action, nil
+	return cloneAction(action), nil
 }
 
 // ApproveAgentAction marks the pending action as approved and enqueues it.
 func (c *Client) ApproveAgentAction(actionID string) error {
+	if !c.isMock {
+		return c.dispatchDownload(actionID)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -318,12 +298,30 @@ func (c *Client) ApproveAgentAction(actionID string) error {
 func (c *Client) GetPendingAction() *AgentAction {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.mockAction
+	return cloneAction(c.mockAction)
 }
 
 // ClearPendingAction discards pending action.
+func (c *Client) IsDemo() bool { return c.isMock }
+
 func (c *Client) ClearPendingAction() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.mockAction = nil
+	c.pendingURL = ""
+}
+
+// Return a snapshot, keeping the authoritative review record private to the client.
+func cloneAction(action *AgentAction) *AgentAction {
+	if action == nil {
+		return nil
+	}
+	snapshot := *action
+	if action.Parameters != nil {
+		snapshot.Parameters = make(map[string]interface{}, len(action.Parameters))
+		for key, value := range action.Parameters {
+			snapshot.Parameters[key] = value
+		}
+	}
+	return &snapshot
 }

@@ -1,4 +1,4 @@
-module github.com/ArefinAlter/zeus-tui
+module github.com/vernesystems/zeus-tui
 
 go 1.24.5
 

@@ -11,8 +11,8 @@ func TestClientMockStatus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected nil err, got %v", err)
 	}
-	if status.Version != "0.1.0-alpha.1" {
-		t.Errorf("expected version 0.1.0-alpha.1, got %s", status.Version)
+	if status.Version != "0.1.0-alpha.2" {
+		t.Errorf("expected version 0.1.0-alpha.2, got %s", status.Version)
 	}
 	if status.ActiveDown < 1 {
 		t.Errorf("expected at least 1 active download, got %d", status.ActiveDown)

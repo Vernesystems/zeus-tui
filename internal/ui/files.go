@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ArefinAlter/zeus-tui/internal/client"
+	"github.com/vernesystems/zeus-tui/internal/client"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -18,12 +18,12 @@ func RenderFiles(files []client.FileItem, selectedIndex int, searchQuery string,
 		BorderForeground(ColorBorder).
 		Padding(0, 1).
 		Width(width - 4).
-		Render(fmt.Sprintf("🔍 Workspace Search (Everything 1.5a IPC): %s",
+		Render(fmt.Sprintf("🔍 Managed download files: %s",
 			func() string {
 				if searchQuery != "" {
 					return lipgloss.NewStyle().Foreground(ColorText).Bold(true).Render(searchQuery)
 				}
-				return lipgloss.NewStyle().Foreground(ColorDim).Render("Type to filter workspace files across local drives...")
+				return lipgloss.NewStyle().Foreground(ColorDim).Render("Use the desktop for full indexed search.")
 			}(),
 		))
 	sb.WriteString(searchBox + "\n\n")
@@ -72,10 +72,9 @@ func RenderFiles(files []client.FileItem, selectedIndex int, searchQuery string,
 			if f.Hash != "" {
 				detailSb.WriteString(fmt.Sprintf("    Digest:    %s\n", f.Hash))
 			} else {
-				detailSb.WriteString("    Digest:    Verified unmutated (Local copy intact)\n")
+				detailSb.WriteString("    Digest:    Not recorded\n")
 			}
-			detailSb.WriteString("    Links:     1 (Direct regular file, links not followed)\n")
-			detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorDim).Render("    Actions:   [Enter] Open  •  [u] Stage Upload  •  [d] Inspect Storage\n"))
+			detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorDim).Render("    Manage, preview and inspect storage in the desktop Files panel.\n"))
 
 			card := SelectedCardStyle.Width(width - 4).Render(detailSb.String())
 			sb.WriteString(card + "\n")

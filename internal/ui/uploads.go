@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ArefinAlter/zeus-tui/internal/client"
+	"github.com/vernesystems/zeus-tui/internal/client"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -12,7 +12,7 @@ import (
 func RenderUploads(plans []client.UploadPlan, selectedIndex int, width int) string {
 	if len(plans) == 0 {
 		return CardStyle.Width(width - 4).Render(
-			lipgloss.NewStyle().Foreground(ColorMuted).Render("No active upload plans. Press Ctrl+K to ask agent to stage an upload to Cloud/S3/GDrive."),
+			lipgloss.NewStyle().Foreground(ColorMuted).Render("No cloud deliveries. Plan and review uploads in the desktop."),
 		)
 	}
 
@@ -27,12 +27,12 @@ func RenderUploads(plans []client.UploadPlan, selectedIndex int, width int) stri
 		// Status Badge
 		var badge string
 		switch {
-		case !plan.Reviewed:
+		case plan.Status == client.Status("AWAITING_APPROVAL"):
 			badge = BadgeWarning.Render("REVIEW REQUIRED")
 		case plan.Status == client.StatusRunning:
 			badge = BadgeInfo.Render("UPLOADING")
 		case plan.Status == client.StatusCompleted:
-			badge = BadgeSuccess.Render("VERIFIED COMPLETE")
+			badge = BadgeSuccess.Render("COMPLETED")
 		case plan.Status == client.StatusQueued:
 			badge = BadgeSuccess.Render("STAGED & APPROVED")
 		default:
@@ -67,16 +67,16 @@ func RenderUploads(plans []client.UploadPlan, selectedIndex int, width int) stri
 
 		if isSelected {
 			var detailSb strings.Builder
-			detailSb.WriteString("\n" + lipgloss.NewStyle().Foreground(ColorSecondary).Render("── Staged Upload Inspection & Verification Receipt ──") + "\n")
+			detailSb.WriteString("\n" + lipgloss.NewStyle().Foreground(ColorSecondary).Render("── Cloud Delivery Status ──") + "\n")
 			detailSb.WriteString(fmt.Sprintf("  Plan ID:        %s\n", plan.ID))
 			detailSb.WriteString(fmt.Sprintf("  Source File:    %s\n", plan.SourcePath))
 			detailSb.WriteString(fmt.Sprintf("  Destination:    %s\n", plan.Destination))
-			detailSb.WriteString(fmt.Sprintf("  Content Digest: %s (Verified in staging)\n", plan.SourceHash))
-			detailSb.WriteString(fmt.Sprintf("  Byte Limit:     Strictly bounded to %s (No link-following / symlink traversal)\n", FormatBytes(plan.TotalBytes)))
-			if !plan.Reviewed {
-				detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorWarning).Render("  [!] Human Approval Required: Press [Space] or [Enter] to approve transfer.\n"))
+			detailSb.WriteString(fmt.Sprintf("  Expected SHA-256: %s\n", plan.SourceHash))
+			detailSb.WriteString(fmt.Sprintf("  Planned bytes:  %s\n", FormatBytes(plan.TotalBytes)))
+			if plan.Status == client.Status("AWAITING_APPROVAL") {
+				detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorWarning).Render("  Review the pending approval in the desktop or physical Zeus CLI terminal.\n"))
 			} else {
-				detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorSuccess).Render("  [✓] Plan approved and cryptographically locked against source mutation.\n"))
+				detailSb.WriteString(lipgloss.NewStyle().Foreground(ColorSuccess).Render("  The daemon reports the delivery state shown above.\n"))
 			}
 			cardContent += detailSb.String()
 		}
