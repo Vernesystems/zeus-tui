@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vernesystems/zeus-tui/internal/client"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/vernesystems/zeus-tui/internal/client"
 )
 
 // RenderDownloads renders the downloads view with parallel multi-segment progress.
@@ -51,11 +51,14 @@ func RenderDownloads(jobs []client.DownloadJob, selectedIndex int, width int) st
 			lipgloss.NewStyle().Foreground(ColorMuted).Render(fmt.Sprintf("[%s / %s]", FormatBytes(job.CompletedBytes), totalText)),
 		)
 
-		stats := fmt.Sprintf("Speed: %s  •  ETA: %s  •  Hash: %s (%s)",
+		hashText := "not recorded"
+		if job.HashDigest != "" {
+			hashText = fmt.Sprintf("%s (%s)", job.HashAlgorithm, job.HashDigest)
+		}
+		stats := fmt.Sprintf("Speed: %s  •  ETA: %s  •  Hash: %s",
 			lipgloss.NewStyle().Foreground(ColorSuccess).Render(FormatSpeed(job.SpeedBps)),
 			etaText,
-			job.HashAlgorithm,
-			job.Destination,
+			hashText,
 		)
 
 		barWidth := width - 10

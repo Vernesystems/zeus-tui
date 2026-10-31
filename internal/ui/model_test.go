@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/vernesystems/zeus-tui/internal/client"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/vernesystems/zeus-tui/internal/client"
 	"strings"
 	"testing"
 )
@@ -42,5 +42,18 @@ func TestPageBoundsStayValidForEmptyAndShortenedLists(t *testing.T) {
 				t.Fatalf("invalid page %d:%d of %d", start, end, count)
 			}
 		}
+	}
+}
+
+func TestDownloadCardShowsTheRecordedDigest(t *testing.T) {
+	digest := strings.Repeat("ab", 32)
+	job := client.DownloadJob{Filename: "report.pdf", Destination: "D:/fixture/report.pdf", HashAlgorithm: "SHA-256", HashDigest: digest, Status: client.StatusCompleted}
+	view := RenderDownloads([]client.DownloadJob{job}, 0, 240)
+	if !strings.Contains(view, digest) {
+		t.Fatal("download card omits the recorded digest")
+	}
+	job.HashDigest = ""
+	if !strings.Contains(RenderDownloads([]client.DownloadJob{job}, 0, 240), "Hash: not recorded") {
+		t.Fatal("missing digest is not explained")
 	}
 }
