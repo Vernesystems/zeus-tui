@@ -1,47 +1,96 @@
+<div align="center">
+
 # Zeus TUI
 
-A terminal companion for the Zeus desktop engine. Live mode uses the shipped `zeus` CLI and its authenticated local IPC. It connects to the desktop's profile by default, so both interfaces see the same jobs and files.
+**A keyboard-first terminal companion for the [Zeus](https://zeus-site-bay.vercel.app) desktop download engine.**
 
-Current live features:
+[![Go](https://img.shields.io/badge/Go-1.25%2B-00ADD8)](go.mod)
+[![UI](https://img.shields.io/badge/UI-Bubble%20Tea%20%2B%20Lip%20Gloss-1d56a8)](internal/ui)
+[![Zeus Engine](https://img.shields.io/badge/engine-zeus--core-106938)](https://github.com/Vernesystems/zeus-core)
+[![Releases](https://img.shields.io/badge/Zeus%20Desktop-v0.1.0--alpha.3-5a636e)](https://github.com/Vernesystems/zeus-releases/releases)
 
-- View up to 100 recent jobs with actual states, saved bytes, transfer rates and completed hashes.
-- Pause, resume or retry the selected download.
-- Paste one HTTP(S) URL, review it and press Enter to submit it. Retries retain the same idempotency key.
-- View up to 100 managed download files and their recorded hashes.
-- View actual cloud delivery states and provider-confirmed bytes. Review cloud/browser approvals in the desktop or physical CLI terminal.
+[Website](https://zeus-site-bay.vercel.app) · [Desktop Releases](https://github.com/Vernesystems/zeus-releases/releases) · [zeus-core Engine](https://github.com/Vernesystems/zeus-core)
 
-Use the desktop for full indexed search, file operations, storage analysis and natural-language agent tasks. The TUI's URL bar accepts a URL; it is not a natural-language agent. Connection failures are shown as errors. Simulated data appears only with the explicit `--demo` flag.
+<br />
 
-## Run with the desktop
+<table>
+  <tr>
+    <td width="50%">
+      <img alt="Zeus TUI active segmented downloads view with 4-worker range chunk bars" src="docs/screenshots/zeus-tui-downloads.png" />
+      <p align="center"><sub><b>Downloads View</b> — live transfer states, parallel range worker progress bars, speeds, and controls</sub></p>
+    </td>
+    <td width="50%">
+      <img alt="Zeus TUI managed files view showing recorded file hashes and metadata" src="docs/screenshots/zeus-tui-files.png" />
+      <p align="center"><sub><b>Managed Files View</b> — recorded SHA-256 digests, saved sizes, origins, and artifact status</sub></p>
+    </td>
+  </tr>
+</table>
 
-Keep the Zeus desktop engine running. Place `zeus-tui.exe` beside the desktop's `zeus.exe`, or select the executable explicitly:
+</div>
+
+---
+
+Live mode communicates through the shipped `zeus` CLI and its authenticated local IPC. By default it attaches to the Zeus desktop profile so both interfaces stay in lockstep on the exact same jobs and files.
+
+## Live Capabilities & Boundaries
+
+- **Downloads (`1`):** Inspect up to 100 recent jobs with real states, saved bytes, transfer rates, parallel segment progress, and verified hashes. Pause, resume, or retry the selected job.
+- **URL Submission (`Ctrl+K`):** Paste an HTTP(S) URL, review the parsed target, and press `Enter` to submit. Retries preserve the same idempotency key.
+- **Managed Files (`2`):** Inspect up to 100 managed downloads and their recorded SHA-256 digests.
+- **Cloud Delivery (`3`):** View real cloud delivery states and provider-confirmed bytes. Cloud and browser consent approvals are reviewed on a trust surface (the Zeus desktop app or physical CLI terminal).
+
+> **Honest boundaries:** Use Zeus Desktop for full indexed search, file management, storage analysis, and natural-language agent tasks. The TUI URL bar accepts direct HTTP(S) URLs — it is not a natural-language prompt. Connection errors are surfaced directly; simulated preview data appears **only** when launched with `--demo`.
+
+---
+
+## Run with Zeus Desktop
+
+Keep the Zeus desktop engine running. Place `zeus-tui` beside the desktop's `zeus` executable, or pass the path explicitly:
 
 ```powershell
+# Attached to the default Zeus desktop profile
 .\zeus-tui.exe --cli 'C:\path\to\Zeus\zeus.exe'
-```
 
-For a portable installation or an isolated profile:
-
-```powershell
+# Portable installation or isolated profile
 .\zeus-tui.exe --cli 'D:\Zeus\zeus.exe' --desktop-home 'D:\Zeus\ZeusData'
+
+# Standalone CLI profile (uses ZEUS_*_DIR / ZEUS_PROFILE)
+.\zeus-tui.exe --standalone
+
+# Offline simulated UI preview
+.\zeus-tui.exe --demo
 ```
 
-`ZEUS_CLI`, `ZEUS_BIN_DIR` and `ZEUS_APP_HOME` are also supported. `--standalone` uses the ordinary CLI profile and its `ZEUS_*_DIR`/`ZEUS_PROFILE` environment instead of selecting the desktop. The old `--daemon-url` option is rejected because the daemon has no unauthenticated HTTP endpoint.
+Environment variables `ZEUS_CLI`, `ZEUS_BIN_DIR`, and `ZEUS_APP_HOME` are also supported. The legacy `--daemon-url` flag is rejected because the daemon does not expose an unauthenticated HTTP endpoint.
 
-Controls: Tab or 1–3 switches views, j/k or arrow keys selects a row, Space pauses/resumes/retries a download, Ctrl+K opens URL entry, Enter submits a reviewed URL, Esc cancels a proposal, and q or Ctrl+C exits.
+### Keyboard Controls
 
-## Build and verify
+| Key | Action |
+| --- | --- |
+| `Tab` / `1` `2` `3` | Switch between Downloads, Files, and Cloud views |
+| `j` / `k` or `↑` / `↓` | Select row |
+| `Space` | Pause, resume, or retry selected download |
+| `Ctrl+K` | Open HTTP(S) URL submission bar |
+| `Enter` / `Esc` | Submit reviewed URL / cancel proposal |
+| `q` / `Ctrl+C` | Quit |
 
-Use Go 1.25.0 or newer. Point `GOCACHE`, `GOMODCACHE`, `GOPATH`, `GOTMPDIR`, `TEMP` and `TMP` at a build drive with sufficient space. The repair was tested with portable Go 1.27.3 and caches on `D:\verne-build\audit-zeus-tui`.
+---
 
-```text
+## Build & Verify
+
+Requires **Go 1.25.0+**.
+
+```sh
 go test ./...
 go vet ./...
-go build -trimpath -o bin/zeus-tui.exe ./cmd/zeus-tui
+go build -trimpath -o bin/zeus-tui ./cmd/zeus-tui
 ```
 
-Client tests cover real wire formats, bounded responses, no simulated fallback, terminal-text sanitization, secret-free child environments, review binding and retry receipts. UI tests cover explicit disconnected/demo states and failed-submission reporting.
+On Windows, output `bin/zeus-tui.exe`.
 
-The opt-in `TestDesktopIntegration` runs through the sibling Zeus desktop's `apps/client/tests/acceptance/s14-tui.mjs` driver. It creates a fresh profile and loopback fixtures, then verifies shared desktop state, a saved PDF hash, file visibility, empty real cloud status, and pause/resume with a second complete hash. Its environment is deliberately confined to loopback fixture URLs. No real browser profile or account is used.
+- **Unit & contract tests** verify real wire formats, bounded responses, zero silent simulated fallback, terminal-text sanitization, secret-free child environments, review binding, and retry receipts.
+- **Opt-in desktop integration (`TestDesktopIntegration`)** runs against the sibling Zeus desktop's `apps/client/tests/acceptance/s14-tui.mjs` harness with a fresh isolated profile and loopback fixtures (verifying shared state, saved PDF hash, file visibility, empty cloud status, and pause/resume integrity).
 
-Organization repository: https://github.com/Vernesystems/zeus-tui (private; Actions disabled). The current repair is not yet an installed replacement release. Release and organization publication status is maintained in `A:\verne-handoff\2026-10-26\STATE-zeus.md`.
+---
+
+Designed and built by [Verne Ltd.](https://vernesystems.com)
